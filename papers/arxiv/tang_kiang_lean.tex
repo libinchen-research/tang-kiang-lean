@@ -1,0 +1,242 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+\usepackage{booktabs,longtable}
+\usepackage{hyperref}
+\usepackage{fancyvrb}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{A Machine-Checked Formalization of the Tang--Kiang\\ Graph Theory of Molecular Orbitals in Lean~4}
+\author{Libin Chen\\
+\small Independent researcher, Toronto, Canada\\
+\small \texttt{libin.chen.research@gmail.com}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 1976 Tang Au-chin and Kiang Yuan-sun published a set of graphical rules for writing down the characteristic (secular) polynomial of a conjugated molecule directly from its molecular graph, without expanding the H\"uckel determinant. We give a machine-checked formalization of the mathematical content of that paper in the Lean~4 proof assistant with the Mathlib library. Working from the original Chinese text, we formalize (i) Theorem~1 (cutting a bond that lies on no ring), (ii) Theorem~2 (cutting a ring bond, with a contribution of $-2$ for every ring through it), (iii) the first case of Theorem~3 (factorization into symmetric and antisymmetric factors when the mirror plane cuts only bonds), and (iv) the paper's polyene results: the three-term recurrence for $g_n$, the splitting identity $g_{l+m}=g_lg_m-g_{l-1}g_{m-1}$, the trigonometric identity $g_n(2\cos\theta)\sin\theta=\sin((n+1)\theta)$, and the complete factorization $g_n(x)=\prod_{p=1}^n\bigl(x-2\cos\frac{p\pi}{n+1}\bigr)$. All statements are proved for arbitrary weighted symmetric matrices over a commutative ring, which covers the paper's heteroatom parameters. The development contains no \texttt{sorry} and depends only on Lean's three standard axioms. We do not claim new mathematics: Theorem~2 coincides with the edge recurrence associated with Heilbronner and Schwenk. The contribution is a faithful, source-checked transcription and a complete machine-checked proof, together with a list of points where the original statement needs interpretation.
+\end{abstract}
+
+\section{Introduction}
+
+H\"uckel molecular-orbital theory reduces the $\pi$-electron problem of a conjugated molecule to the eigenvalues of a symmetric matrix attached to the molecular graph. The characteristic polynomial of that matrix, called the \emph{secular} or \emph{characteristic polynomial} in the chemical literature, determines the orbital energies through $e=\alpha+x\beta$. Expanding the determinant directly is laborious for large molecules and gives little insight into families of molecules. In 1976 Tang Au-chin and Kiang Yuan-sun proposed graphical rules that build the polynomial from fragments of the graph~\cite{TangKiang1976}. The rules became the basis of their book \emph{Graph Theoretical Molecular Orbitals}~\cite{TangBook1986}.
+
+The original paper states its theorems and illustrates them with many worked examples, but it does not prove them. A later paper by Zhang Fuji~\cite{Zhang1979} supplied mathematical proofs and observed that Theorem~2 had been obtained by Tang and Kiang from a large number of worked examples. This makes the paper a natural test case for machine-checked verification: the statements are finite and algebraic, but the original text is informal, and turning it into precise mathematics requires explicit modeling decisions.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item A source-checked transcription. Every statement is taken from the original 1976 Chinese text (all 16 pages, pp.~49--64), not from secondary summaries. Section~\ref{sec:source} records pages and conventions.
+\item A Lean~4/Mathlib formalization of Theorem~1, Theorem~2, the first case of Theorem~3, and equations (4), (6), (7) and (8) of the paper (Section~\ref{sec:results}).
+\item An explicit correspondence between the paper's concepts and the formal definitions, with the modeling choices and unresolved ambiguities listed separately from the verified mathematics (Section~\ref{sec:correspondence}).
+\end{enumerate}
+We separate three layers throughout: what the original paper states, what Lean verifies, and the chemical interpretation. Lean verifies only the second layer. The H\"uckel approximation and the relation $e=\alpha+x\beta$ are outside its scope.
+
+\section{The source and its conventions}\label{sec:source}
+
+The source is Tang Au-chin and Kiang Yuan-sun, \emph{Graph theory of molecular orbitals}, Scientia Sinica (Chinese edition), 1976, no.~1, pp.~49--64 (received 20 August 1975)~\cite{TangKiang1976}. We read the full scanned text. The relevant locations are:
+\begin{itemize}
+\item Section~1 (pp.~49--51): polyenes and monocyclic polyenes, equations (1)--(11);
+\item Theorem~1 (p.~51) and Theorem~2 (p.~54), with fused-ring examples (12)--(16);
+\item Theorem~3 (p.~57), symmetric and antisymmetric factors, examples (17)--(22);
+\item Section~4 (pp.~61--64): heteroatoms, equations (23)--(31).
+\end{itemize}
+
+\paragraph{Normalization.} Equation~(1) of the source writes the secular determinant with $-x$ on the diagonal and $1$ for each bond, set equal to zero. The source then normalizes the expanded polynomial to have leading coefficient $+1$ (text preceding equation~(4)). The normalized polynomial is $\det(xI-A)$, which is exactly Mathlib's \texttt{Matrix.charpoly}. For odd $n$ the unnormalized determinant $\det(A-xI)$ differs by a sign. This sign is irrelevant for the roots but matters for polynomial identities, so we always use the normalized form.
+
+\paragraph{Heteroatoms.} By equation~(23) of the source, a heteroatom contributes a diagonal entry $\delta$ and a bond weight $\eta$, both measured in units of $\beta$. In matrix terms the H\"uckel matrix is an arbitrary real symmetric matrix. We formalize all results for symmetric matrices over an arbitrary commutative ring.
+
+\paragraph{The theorems, paraphrased.}
+\begin{itemize}
+\item \emph{Theorem~1.} A molecule (graph $G$) consists of two parts joined by one bond that lies on no ring. Cutting that bond gives $G_1$. Removing it, together with its two end atoms, gives $G_2$, and the removed bond contributes a factor $-1$. Then $P_G=P_{G_1}+P_{G_2}$.
+\item \emph{Theorem~2.} For a bond on a ring, the polynomial is the sum of three kinds of terms: the polynomial of $G_1$ (bond cut); the polynomial of $G_2$ (bond removed with its end atoms, factor $-1$); and, for every ring through the bond, the polynomial of the graph that remains after that ring is removed, with a factor $-2$.
+\item \emph{Theorem~3, case~1.} If the mirror plane cuts only bonds, consider the half graph. Removing a cut bond contributes $-1$ to the symmetric factor and $+1$ to the antisymmetric factor, and $P_G$ is the product of the two factors.
+\end{itemize}
+On p.~61 the source extends Theorem~1 to heteroatoms: removing a bond of weight $\eta$ contributes $-\eta^2$. On p.~62 it extends Theorem~2: a ring containing one heteroatom contributes $-2\eta^2$.
+
+\section{Formal model}
+
+Let $V$ be a finite type with decidable equality, $R$ a commutative ring, and $A:\mathrm{Matrix}\,V\,V\,R$. The characteristic polynomial is $P(A)=\det(X\cdot I-C(A))\in R[X]$.
+
+\begin{definition}[Cutting and removing a bond]
+For $u\neq v$:
+\begin{itemize}
+\item $\texttt{cutBond}\,A\,u\,v$ is $A$ with the entries $(u,v)$ and $(v,u)$ set to $0$; this is $G_1$.
+\item $\texttt{removeBond}\,A\,u\,v$ is the principal submatrix on $V\setminus\{u,v\}$; this is $G_2$ without the factor $-1$.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Restricted polynomial]
+For $S\subseteq V$, $\texttt{pad}\,S\,N$ replaces every row of $N$ indexed outside $S$ by the corresponding unit row. Set $\varphi_S(A)=\det(\texttt{pad}\,S\,(XI-A))$.
+\end{definition}
+Lemma \texttt{phiOn\_eq\_charpoly} proves that $\varphi_S(A)$ equals the characteristic polynomial of the principal submatrix on $S$. The padded representation keeps every matrix indexed by the same type $V$. This avoids re-indexing between subtypes in the inductive proof of Theorem~2.
+
+\begin{definition}[Path sum]
+For $a\in S$, define recursively
+\[
+\texttt{pathSum}\,A\,S\,a\,b=\sum_{j\in S\setminus\{a\}} A_{aj}\cdot
+\begin{cases}\varphi_{S\setminus\{a,b\}}(A) & j=b,\\ \texttt{pathSum}\,A\,(S\setminus\{a\})\,j\,b & j\neq b,\end{cases}
+\]
+and set $\texttt{pathSum}\,A\,S\,a\,b=0$ if $a\notin S$. Unfolding the recursion gives the sum, over all simple paths $a=p_0,p_1,\dots,p_k=b$ inside $S$, of $\prod_i A_{p_ip_{i+1}}\cdot\varphi_{S\setminus\{p_0,\dots,p_k\}}(A)$.
+\end{definition}
+
+A ring through the bond $uv$ is the same thing as a simple path from $v$ to $u$ in $G-e$, closed up by the bond itself. Removing the ring means removing all atoms of the path. The source never says explicitly that all ring atoms are removed, but its worked examples confirm it: on p.~55 a single ring contributes exactly $-2$, which corresponds to the empty remainder with $P=1$.
+
+\section{Formalized results}\label{sec:results}
+
+All theorems below are proved in Lean~4.15.0 with Mathlib (tag \texttt{v4.15.0}).
+
+\begin{theorem}[Theorem~1, \texttt{charpoly\_bridge\_symm}]
+Let $A$ be symmetric with $u\neq v$. Suppose there is a predicate $p$ on $V$ with $p(v)$ and $\neg p(u)$, such that after cutting $uv$ every entry between the two sides is zero. Then
+\[ P(A)=P(\texttt{cutBond}\,A\,u\,v)-A_{uv}^2\,P(\texttt{removeBond}\,A\,u\,v). \]
+\end{theorem}
+The non-symmetric version \texttt{charpoly\_bridge} has coefficient $A_{uv}A_{vu}$. Taking $A_{uv}=1$ gives the source's ``contribution $-1$'' (p.~51). Taking $A_{uv}=\eta$ gives ``$-\eta^2$'' (p.~61).
+
+\begin{theorem}[Polyenes, eqs.~(4), (6), (7), (8)]
+Let $\texttt{pathMat}\,n$ be the H\"uckel matrix of the $n$-carbon chain, and let $g_0=1$, $g_1=X$, $g_{n+2}=Xg_{n+1}-g_n$.
+\begin{itemize}
+\item \texttt{charpoly\_pathMat}: $P(\texttt{pathMat}\,n)=g_n$. This is derived from Theorem~1, by cutting the last bond.
+\item \texttt{g\_add}: $g_{(l+1)+(m+1)}=g_{l+1}g_{m+1}-g_lg_m$. This is equation~(6).
+\item \texttt{g\_eval\_two\_cos}: $g_n(2\cos\theta)\sin\theta=\sin((n+1)\theta)$ over $\mathbb{R}$. This is equation~(7) without the denominator.
+\item \texttt{g\_eq\_prod}: $g_n=\prod_{p=1}^{n}\bigl(X-2\cos\frac{p\pi}{n+1}\bigr)$. This is equation~(8): the $n$ roots are distinct and they are all the roots.
+\end{itemize}
+\end{theorem}
+
+\begin{theorem}[Theorem~2, \texttt{charpoly\_bond\_symm}]
+For symmetric $A$ and any $u\neq v$,
+\[ P(A)=P(\texttt{cutBond}\,A\,u\,v)-A_{uv}^2\,P(\texttt{removeBond}\,A\,u\,v)
+ -2A_{uv}\cdot\texttt{pathSum}\,(\texttt{cutBond}\,A\,u\,v)\,V\,v\,u. \]
+\end{theorem}
+Each simple path $v\to u$ in $G-e$ together with the bond $uv$ is a ring through the bond. Its term is $-2\times(\text{product of the ring's bond weights})\times P(G-\text{ring})$. When all weights equal $1$ this is the source's $-2$ (p.~54). With one heteroatom bonded by $\eta$ on both sides it is $-2\eta^2$ (p.~62). Theorem~1 is the special case in which no such path exists. The general version \texttt{charpoly\_bond} does not assume symmetry and has two path sums, one for each orientation of the ring.
+
+\begin{theorem}[Theorem~3, case 1, \texttt{charpoly\_mirror}]
+For any $B,C:\mathrm{Matrix}\,H\,H\,R$,
+\[ P\!\begin{pmatrix}B&C\\C&B\end{pmatrix}=P(B+C)\,P(B-C). \]
+\end{theorem}
+Here $H$ is the half graph and $C$ records the cut bonds. In all of the source's examples each cut bond joins an atom to its own mirror image, so $C$ is diagonal. Then $B\pm C$ is the half graph with a loop of weight $\pm1$ at the bond's end atom. Expanding that loop as in Theorem~1 gives contribution $-1$ in the symmetric factor and $+1$ in the antisymmetric factor, which is the source's rule.
+
+\section{Proof architecture}
+
+\paragraph{Two-row expansion.} The matrices $XI-A$ and $XI-A'$, with $A'=\texttt{cutBond}\,A\,u\,v$, differ only in entries $(u,v)$ and $(v,u)$. Multilinearity of the determinant in rows $u$ and $v$ (lemma \texttt{det\_two\_row\_update}) gives four terms:
+\begin{itemize}
+\item $\det(XI-A')$;
+\item two cross terms, each the determinant of $XI-A'$ with one row replaced by a unit vector, i.e.\ entries of the adjugate;
+\item a term with both rows replaced. A block-determinant argument (\texttt{det\_updateRow\_swap}) shows that it equals $-P(\texttt{removeBond}\,A\,u\,v)$.
+\end{itemize}
+
+\paragraph{Theorem~1.} If the two sides are disconnected after the cut, then the cross terms vanish. The matrix is block triangular with respect to the partition, and one diagonal block contains a zero row (\texttt{det\_updateRow\_single\_eq\_zero}).
+
+\paragraph{Theorem~2: path expansion.} The key lemma is \texttt{det\_pad\_updateRow\_eq\_pathSum}: for $u\neq v$ in $S$,
+\[\det\bigl((\texttt{pad}\,S\,(XI-A)).\mathrm{updateRow}\,u\,e_v\bigr)=\texttt{pathSum}\,A\,S\,v\,u.\]
+The proof is by strong induction on $|S|$.
+\begin{itemize}
+\item Laplace-expand along row $v$ (Mathlib's \texttt{det\_eq\_sum\_mul\_adjugate\_row}).
+\item The term $j=v$ vanishes because rows $u$ and $v$ coincide. Terms with $j\notin S$ vanish because row $v$ coincides with the unit row $j$.
+\item For $j\in S\setminus\{v\}$, swapping rows $u$ and $v$ turns the minor into the same object for $S\setminus\{v\}$, with sign $-1$. In the padded representation, deleting atom $v$ is exactly a row swap, so no re-indexing is needed.
+\end{itemize}
+The two orientations of each ring are equal in the symmetric case because the adjugate of a symmetric matrix is symmetric (\texttt{adjugate\_transpose}).
+
+\paragraph{Theorem~3, case~1.} Multiply on the left and on the right by the block unitriangular matrices $\begin{psmallmatrix}I&I\\0&I\end{psmallmatrix}$ and $\begin{psmallmatrix}I&-I\\0&I\end{psmallmatrix}$. The product is block lower triangular with diagonal blocks $P+Q$ and $P-Q$.
+
+\paragraph{Polyene energies.} Equation~(7) follows by induction from $\sin((k+1)\theta)+\sin((k-1)\theta)=2\sin(k\theta)\cos\theta$. For~(8):
+\begin{itemize}
+\item the points $x_p=2\cos\frac{p\pi}{n+1}$ are roots by~(7);
+\item they are distinct by injectivity of $\cos$ on $[0,\pi]$;
+\item $g_n$ is monic of degree $n$, because it is a characteristic polynomial;
+\item hence $\prod_p(X-x_p)$ divides $g_n$, and the two polynomials are equal.
+\end{itemize}
+
+\paragraph{Size and trust base.} The development has about 820 lines for the results of this paper. The command \verb|#print axioms| reports only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} for every main theorem. There is no \texttt{sorry}, no \texttt{admit}, no \texttt{native\_decide}, and no user-declared axiom.
+
+\section{Correspondence and modeling choices}\label{sec:correspondence}
+
+\begin{center}
+\begin{tabular}{p{4.2cm}p{4.6cm}p{5.4cm}}
+\toprule
+Source concept & Formal object & Remark \\
+\midrule
+molecular graph & symmetric \texttt{Matrix V V R} & any finite index type; heteroatoms via $\delta,\eta$\\
+characteristic polynomial $P_G$ & \texttt{Matrix.charpoly} $=\det(XI-A)$ & normalized as in eq.~(4)\\
+$G_1$ (bond cut) & \texttt{cutBond} & \\
+$G_2$ (bond removed) & $-A_{uv}^2\cdot P(\texttt{removeBond})$ & sign and weight made explicit\\
+bond on no ring & partition with no cross entries after the cut & matches ``two parts joined by one bond''\\
+rings through the bond & simple paths $v\to u$ in $G-e$ (\texttt{pathSum}) & recursive enumeration\\
+ring contribution $-2$ & $-2A_{uv}\cdot$(path weight) & generalizes $-2\eta^2$ (p.~62)\\
+half graph, cut bonds & $B$, $C$ in $\begin{psmallmatrix}B&C\\C&B\end{psmallmatrix}$ & Theorem~3 case 1 only\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Points requiring interpretation.}
+\begin{enumerate}
+\item Theorem~2, step~3, describes the ring graphs as obtained by ``cutting other bonds of the ring so as to pair the removed bond into a single ring''. It does not say that the ring's atoms are deleted. The worked examples on p.~55 fix this reading.
+\item For rings with several heteroatoms the source gives no general rule. The formal statement uses the product of the ring's bond weights, which reduces to the source's $-2\eta^2$ for one heteroatom.
+\item Theorem~3, cases~2 and~3 (mirror plane through atoms), leave the treatment of weights implicit. For example, the symmetric factor $g_{(n+1)/2}-g_{(n-3)/2}$ of an odd polyene corresponds to a bond of weight $\sqrt2$ in the half graph. We did not formalize these cases.
+\item In equation~(13) of the source, ``$g_{l-2}-2$'' lacks the argument $(x)$. This is typographical.
+\end{enumerate}
+
+\section{Independent numerical cross-checks}
+
+Before formalization we checked the transcription with SymPy.
+\begin{itemize}
+\item Equations (5), (6), (10), (12), (15), (24) and (26) of the source agree with directly expanded determinants for small instances.
+\item The recursive \texttt{pathSum} form of Theorem~2 agrees with the determinant on 40 random weighted symmetric graphs with up to 7 vertices, and on the shared bond of naphthalene.
+\end{itemize}
+These checks are not proofs. They guard against transcription and modeling errors.
+
+\section{Related work}
+
+\paragraph{The mathematics.} Theorem~2 is mathematically the edge recurrence
+$\varphi(G)=\varphi(G-e)-\varphi(G-u-v)-2\sum_{C\ni e}\varphi(G-V(C))$, which the literature associates with Heilbronner~\cite{Heilbronner1953} and Schwenk~\cite{Schwenk1974}. The source cites only Gutman and Trinajsti\'c~\cite{GutmanTrinajstic1973}. We make no claim about priority. The polyene results (4)--(8) are classical; equivalently, the characteristic polynomial of the path graph is $U_n(x/2)$, a Chebyshev polynomial of the second kind. Zhang Fuji~\cite{Zhang1979} gave mathematical proofs of Tang and Kiang's rules.
+
+\paragraph{Formalization of chemical theory.} Bobbin et al.~\cite{Bobbin2024} formalized the Langmuir and BET adsorption theories in Lean and proposed a library of formally proven chemical theories. Their subject is adsorption thermodynamics, not molecular-orbital theory. The present work is complementary: to our knowledge it is the first machine-checked treatment of a H\"uckel-theoretic result.
+
+\paragraph{Formalized spectral graph theory.} Two neighbouring efforts concern related polynomials but prove different statements.
+\begin{itemize}
+\item A recent independent Lean~4 development (GitHub user \texttt{karlesmarin})~\cite{MarinGG,MarinHL} formalized the Godsil--Gutman identity and the Heilmann--Lieb theorem. That work includes a deletion recurrence for the \emph{matching} polynomial and identifies it with the characteristic polynomial on forests. It does not contain the bridge or ring-bond recurrences for the \emph{characteristic} polynomial of graphs with cycles proved here.
+\item In September 2025 a Lean Zulip thread discussed the statement that the path-graph characteristic polynomial is $U_n(x/2)$ with distinct eigenvalues $2\cos(k\pi/(n+1))$. The posted code left the key steps unfinished (\texttt{sorry}/\texttt{admit}), and we found no completed version.
+\end{itemize}
+
+\paragraph{Search scope.} Our search (December 2026) covered the Lean/Mathlib ecosystem, the Lean Zulip archive, Zenodo, arXiv, and general web search for Isabelle/AFP and Coq. It found no formalization of the Tang--Kiang rules, of the Heilbronner--Schwenk edge recurrence, or of Tang's 1975 electrocyclic polynomial. We used Mathlib \texttt{v4.15.0}. Results added to Mathlib after that version could overlap with Section~\ref{sec:results} and should be checked before any upstreaming.
+
+\section{Limitations and future work}
+
+\begin{itemize}
+\item We formalize the algebraic statements only. Their chemical validity rests on the H\"uckel model.
+\item \texttt{pathSum} is defined by recursion. A theorem identifying it with an explicitly enumerated set of cycles, for example via Mathlib's \texttt{SimpleGraph.Walk}, would make the correspondence with ``rings'' fully formal.
+\item Theorem~3 cases 2--3, the paper's coefficient and orbital rules (later papers), and the algebraic structure count remain to be done.
+\end{itemize}
+A companion note~\cite{Chen2026b} applies Theorems~1 and~2 to the electrocyclic secular polynomial of Tang (1975).
+
+\section*{Use of AI tools}
+The Lean proofs, the numerical checks and a first draft of this manuscript were produced with the assistance of Claude (Anthropic), an AI system. The author directed the work, checked the source transcriptions against the original scans, and is responsible for the content. Every formal claim is verified by the Lean kernel; the checks can be re-run from the accompanying code.
+
+\section*{Code availability}
+The Lean project, audit file and SymPy scripts are archived at \url{https://github.com/libinchen-research/tang-kiang-lean} (archived on Zenodo; DOI to be added). To reproduce: \verb|lake exe cache get && lake build && lake env lean TangKiang/Audit.lean|.
+
+\begin{thebibliography}{99}
+\bibitem{TangKiang1976} Tang Au-chin, Kiang Yuan-sun. Graph theory of molecular orbitals. \emph{Scientia Sinica} (Chinese ed.), 1976, no.~1, 49--64.
+\bibitem{TangBook1986} Tang Au-chin, Kiang Yuan-sun, Yan Guo-sen, Tai Shu-san. \emph{Graph Theoretical Molecular Orbitals}. Science Press, Beijing, 1986.
+\bibitem{Zhang1979} Zhang Fuji. Mathematical foundations of the graph theory of molecular orbitals. \emph{Scientia Sinica} (Chinese ed.), 1979, no.~2.
+\bibitem{GutmanTrinajstic1973} I. Gutman, N. Trinajsti\'c. Graph theory and molecular orbitals. \emph{Topics in Current Chemistry} (New Concepts II), 1973, 49--93.
+\bibitem{Heilbronner1953} E. Heilbronner. \emph{Helvetica Chimica Acta}, 1953.
+\bibitem{Schwenk1974} A. J. Schwenk. Computing the characteristic polynomial of a graph. In \emph{Graphs and Combinatorics}, Lecture Notes in Mathematics 406, Springer, 1974, 153--172.
+\bibitem{Bobbin2024} M. P. Bobbin, S. Sharlin, P. Feyzishendi, A. H. Dang, C. M. Wraback, T. R. Josephson. Formalizing chemical physics using the Lean theorem prover. \emph{Digital Discovery} 3 (2024) 264. doi:10.1039/D3DD00077J.
+\bibitem{MarinGG} Independent researcher (GitHub: karlesmarin). Random signs into matchings: a Godsil--Gutman identity, formalized in Lean~4 (Part~I). Zenodo, 2026, record 20600948.
+\bibitem{MarinHL} Independent researcher (GitHub: karlesmarin). Unfolding a graph into a tree: a machine-checked proof of the Heilmann--Lieb theorem in Lean~4 (Part~II). Zenodo, 2026. doi:10.5281/zenodo.20561832.
+\bibitem{Mathlib} The mathlib Community. The Lean mathematical library. \emph{CPP 2020}, 367--381.
+\bibitem{Chen2026b} L. Chen. A machine-checked derivation of Tang's electrocyclic secular polynomial (1975) from graphical rules. Companion note, 2026.
+\end{thebibliography}
+\end{document}
