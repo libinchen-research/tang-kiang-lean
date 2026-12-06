@@ -86,6 +86,7 @@ The `papers/` folder contains the LaTeX sources and PDFs:
 
 - *A Machine-Checked Formalization of the Tang–Kiang Graph Theory of Molecular Orbitals in Lean 4*
 - *A Machine-Checked Derivation of Tang's Electrocyclic Secular Polynomial (1975) from Graphical Rules*
+- *Machine-Checked Verification of Tang Au-chin's Statistical Theory of Polymer Reactions in Lean 4* (`tang_polymer_lean`)
 
 ## Numerical cross-checks
 

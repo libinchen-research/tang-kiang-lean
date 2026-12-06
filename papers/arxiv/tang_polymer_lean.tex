@@ -1,0 +1,256 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs,array}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Machine-Checked Verification of Tang Au-chin's Statistical Theory of Polymer Reactions in Lean~4:\\
+Polycondensation--Cleavage Kinetics (1956) and the Curing Theory of $A_aB_b$ Polycondensation (1989)}
+\author{Libin Chen\\
+\small Independent researcher, Toronto, Canada\\
+\small \texttt{libin.chen.research@gmail.com}\\
+\small ORCID: \href{https://orcid.org/0009-0002-2898-7698}{0009-0002-2898-7698}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize in Lean~4 with Mathlib the mathematical content of two groups of papers by Tang Au-chin and
+co-workers on the statistical theory of polymer reactions: the 1956 analysis of polycondensation--cleavage
+kinetics by Tang and Kiang, and the 1989 three-part curing theory of general $A_aB_b$ polycondensation by
+Tang, Li, Sun and Tang. For the 1956 paper we prove that the Flory distribution solves the infinite kinetic
+system for an arbitrary time-dependent water concentration, a claim the source states without proof. We also
+prove the moment formulas and that the closed-form extents of reaction solve their rate equations, for the AB
+and AA+BB systems, closed or at constant water. For the 1989 papers we prove the derivation of the gel condition
+from the sol--gel partition relations, the step from the moment recursion to the analytic form of the $K$-th
+moments, and the consistency between the asymptotic size distribution near the gel point and the moment
+formulas, via the Gamma-function integral. The formalization brings out one
+non-degeneracy condition missing from the source's derivation of the gel condition, two misprints, and one
+factor-of-two discrepancy. The 26 audited theorems of this part are free of \texttt{sorry} and depend only on Lean's standard
+axioms. No new mathematics is claimed.
+\end{abstract}
+
+\section{Introduction}
+
+Tang Au-chin (1915--2008) contributed to quantum chemistry and to the statistical theory of polymer
+reactions. Companion papers~\cite{Chen2026a,Chen2026b} formalized his graph theory of molecular orbitals with
+Kiang Yuan-sun and his 1975 treatment of electrocyclic reactions. This paper turns to polymer reactions and
+treats two sources, both read from scans of the original Chinese publications.
+\begin{itemize}
+\item[\cite{TK1956}] Tang Au-chin, Kiang Yuan-sun, Theoretical analysis of the kinetics of polycondensation--cleavage reactions, \emph{Acta Chimica Sinica} 22(4) (1956) 271--286 (in Chinese).
+\item[\cite{T1989}] Tang Au-chin, Li Ze-sheng, Sun Jia-zhong, Tang Xin-yi, Curing theory of general $A_aB_b$ polycondensation, I--III, \emph{Scientia Sinica B} 1989, no.~5, 449--452, 453--459, 460--466 (in Chinese).
+\end{itemize}
+We follow the rules of the companion papers. Each formal statement is transcribed from a numbered equation of
+the source. Physical hypotheses become explicit premises. Steps of the source that rest on unspecified
+quantities are not formalized, and we say so. The goal is a faithful, checkable record of what follows from
+what, not new results.
+
+Scope of related work. We are aware of a general programme for formalizing chemical physics in
+Lean~\cite{Bobbin2024}. A search of arXiv, GitHub and the Lean community channels (December 2026) found
+no formalization of polycondensation kinetics, of the Flory distribution, or of gelation theory.
+
+\section{Lean setting}
+
+Lean~4.15.0, Mathlib \texttt{v4.15.0}. The code is in three files of the repository~\cite{repo}:
+\lean{Polycondensation.lean} (1956), \lean{Curing1989.lean} (1989, parts I--II) and
+\lean{Curing1989Scaling.lean} (part III). Time derivatives are expressed with \lean{HasDerivAt}. Infinite sums
+use \lean{tsum} with $|p|<1$. Partial derivatives with respect to the extents $P_{aa},P_{bb},P_{ba}$ are
+expressed as \lean{HasDerivAt} of the function in one variable with the others fixed.
+
+\section{Polycondensation--cleavage kinetics (1956)}
+
+\subsection{The Flory distribution solves the kinetic system}
+
+For an AB monomer, let $[P_n]$ be the number of $n$-mers, $\kappa$ and $\kappa_{-1}$ the condensation and
+cleavage rate constants, and $[\mathrm{H_2O}]$ the water concentration. Equation~(1) of~\cite{TK1956} reads
+\[
+\frac{d[P_n]}{dt}=-\kappa[P_n]\sum_{i\ge1}[P_i]+\frac{\kappa}{2}\sum_{i=1}^{n-1}[P_i][P_{n-i}]
++2\kappa_{-1}[\mathrm{H_2O}]\sum_{i\ge1}[P_{n+i}]-(n-1)\kappa_{-1}[\mathrm{H_2O}][P_n].
+\]
+The source introduces the extent of reaction $p$ by (4), derives (5)
+$dp/dt=\tfrac{\kappa}{2}N_0(1-p)^2-\kappa_{-1}p[\mathrm{H_2O}]$, and states that (6)
+$[P_n]=N_0p^{n-1}(1-p)^2$ ``is not hard to prove'' to solve (1) for any time dependence of the water
+concentration. No proof is given.
+
+\begin{theorem}[\lean{flory\_solves}]
+Let $p,w:\mathbb{R}\to\mathbb{R}$, and suppose that at time $t$, $|p(t)|<1$ and $p$ has derivative
+$\tfrac{\kappa}{2}N_0(1-p)^2-\kappa_{-1}p\,w$. Then for every $m\ge0$ the function
+$N_0p^m(1-p)^2$ (the $(m+1)$-mer) has derivative at $t$ equal to the right side of (1) with $n=m+1$ and
+$[\mathrm{H_2O}]=w(t)$. The two infinite sums are \lean{tsum}s.
+\end{theorem}
+The proof evaluates $\sum_i[P_i]=N_0(1-p)$, the tail $\sum_{i\ge1}[P_{n+i}]=N_0(1-p)p^n$ and the convolution
+$(n-1)N_0^2p^{n-2}(1-p)^4$, then compares both sides. We also prove (3) $\sum i[P_i]=N_0$ and (4)
+(\lean{flory\_total}, \lean{flory\_extent}).
+
+\subsection{Average molecular weights}
+With $m_i=i\,m_1$, which the form of (11) implies, we prove $M_n=m_1/(1-p)$, $M_w=m_1(1+p)/(1-p)$ and
+$M_z=m_1(1+4p+p^2)/((1-p)(1+p))$ (\lean{Mn\_eq}, \lean{Mw\_eq}, \lean{Mz\_eq}). These rest on
+$\sum n^2p^n=p(1+p)/(1-p)^3$ and $\sum n^3p^n=p(1+4p+p^2)/(1-p)^4$, proved by an index shift. At equilibrium
+$p=1/(1+b)$ with $b=\sqrt{2\kappa_{-1}/\kappa}$ (9), this gives the ratios (12)
+$(1+b):(2+b):(3+\tfrac{b^2+3b}{2+b})$, which become Flory's $1:2:3$ (13) at $b=0$
+(\lean{equilibrium\_ratios}).
+
+\subsection{Closed-form extents of reaction}
+All closed forms in the source have the shape
+$p(t)=(u\sinh\theta t+v\cosh\theta t)/(w\sinh\theta t+z\cosh\theta t)$. The source writes them with $\tanh$; the
+two forms agree because $\cosh>0$ (\lean{ratio\_eq\_tanh\_form}). A single lemma gives the derivative with the
+factor $\cosh^2-\sinh^2$ kept symbolic (\lean{hasDerivAt\_ratio}). Each rate equation then reduces to a
+polynomial identity modulo the defining relation of the square root. The multiplier is found with SymPy and
+the identity is checked by Lean's \lean{linear\_combination}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{0.29\textwidth}p{0.45\textwidth}p{0.18\textwidth}@{}}
+\toprule
+Source & Statement proved & Lean \\
+\midrule
+(8)(9), AB, closed, $[\mathrm{H_2O}]=N_0p$ & $p=\dfrac{\tanh\theta t}{\tanh\theta t+b}$, $\theta=\tfrac{\kappa N_0b}{2}$, solves (5) & \lean{sol8}\\
+(10), $\kappa_{-1}=0$ & $p=\dfrac{N_0\kappa t}{N_0\kappa t+2}$ & \lean{sol10}\\
+(18)(19), AB, water $g$ & $p=\dfrac{(2-p_0(2+a))U+p_0s}{(a+2-2p_0)U+s}$, $s^2=a^2+4a$ & \lean{sol18}\\
+(22), cleavage only & $p=p_0e^{-\kappa_{-1}gt}$ & \lean{sol22}\\
+(29)--(31), AA+BB, closed & $p=\dfrac{2T}{(r+1)T+f}$, $f^2=(1-r)^2+4rb^2$ & \lean{sol30}\\
+(32) & $p_e=2/(r+1+f)$ is a root of the rate & \lean{eq32}\\
+(35)--(37), AA+BB, water $g$ & general $p_0$, $f'^2=(r+1+c)^2-4r$; $p(0)=p_0$ & \lean{sol35}\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $U=\tanh(N_0\kappa st/4)$, $T=\tanh(\kappa N_0'ft/(2r))$, $a=2\kappa_{-1}g/(\kappa N_0)$ and
+$c=\kappa_{-1}gr/(\kappa N_0')$. A positivity lemma (\lean{ratio\_den\_pos}) shows that the denominator is
+positive for $t\ge0$ under the natural sign conditions.
+
+\section{Curing theory of $A_aB_b$ polycondensation (1989)}
+
+\subsection{Part I: sol fraction and gel condition}
+The source uses nine quantities: the total extents $P_{aa},P_{ab},P_{bb},P_{ba}$, the corresponding extents
+$P'$ in the sol, and the sol fraction $S$. They are linked by six relations (3)--(8), among them
+$S=X^aY^b$ and $aP_{ab}=bP_{ba}$. Substitution gives (17)(18):
+\[X=1-P_{aa}-P_{ab}+P_{aa}X^{a-1}Y^b+P_{ab}X^aY^{b-1},\qquad
+Y=1-P_{bb}-P_{ba}+P_{bb}X^aY^{b-1}+P_{ba}X^{a-1}Y^b .\]
+We prove the following steps of the source.
+\begin{itemize}
+\item (9)--(11) and (14)--(16) from (3)--(8) and (12)(13) (\lean{eq9\_10\_11}, \lean{eq14\_16}).
+\item (21), a quadratic in $Y$, from (17)(18) (\lean{eq17\_18\_imp\_21}). The proof is an explicit linear
+combination of (17), (18) and $uX=vY$, where $u=X^{a-1}Y^b$ and $v=X^aY^{b-1}$.
+\item (20). If $Y(X)$ is differentiable at $X=1$ with $Y(1)=1$ and (17)(18) hold along the branch, then
+$1-Y'=(a-1)(P_{aa}-P_{ba})+a(P_{ab}-P_{bb})+[b(P_{aa}-P_{ba})+(b-1)(P_{ab}-P_{bb})]Y'$ (\lean{eq20}). The source
+reaches (20) by L'H\^opital's rule on (19). Differentiating (17)(18) directly gives the same equation.
+\item (22) by implicit differentiation of (21) (\lean{eq22}).
+\item The gel condition (23), $1=D$ with
+$D=2aP_{ab}+(a-1)P_{aa}+(b-1)P_{bb}+(a+b-1)(P_{aa}P_{bb}-P_{ab}P_{ba})$ (\lean{eq23}), and its special cases
+(24), Flory--Stockmayer, and (25) (\lean{eq24}, \lean{eq25}).
+\end{itemize}
+
+\begin{remark}[a missing non-degeneracy condition]
+Substituting (22) into (20) and using (8) gives
+$(P_{aa}+P_{ab}-P_{bb}-P_{ba})(1-D)=0$. So (23) follows only when $P_{aa}+P_{ab}\ne P_{bb}+P_{ba}$, and
+\lean{eq23} carries this premise. When the two sums are equal, (22) gives $Y'=1$ and (20) holds identically, so
+the argument says nothing about the gel point. The source does not mention this case. The conclusion (23) is
+the classical gel condition and is not in doubt. The gap is in the derivation only.
+\end{remark}
+
+\subsection{Part II: moments}
+The source derives a recursion (13) for the moments $M_K=\sum n^KP_n$ from the distribution function~(1). Its
+derivation involves combinatorial factors $C_n(i,j,l,r)$ that are never specified, so we take (13) as a
+hypothesis:
+\[M_{K+1}=\frac{1}{1-D}\Big(EM_K+F\frac{\partial M_K}{\partial P_{aa}}+I\frac{\partial M_K}{\partial P_{bb}}
++J\frac{\partial M_K}{\partial P_{ba}}\Big),\]
+with $E,F,I,J$ from (16)--(19) and $P_{ab}=rP_{ba}$, $r=b/a$. Our results:
+\begin{itemize}
+\item \textbf{(13) $\Rightarrow$ (44)(45)} (\lean{recursion\_closure}). If $M=V/(1-D)^m$, then the right
+side of (13) equals $\big[mHV+(1-D)(EV+FV_{aa}+IV_{bb}+JV_{ba})\big]/(1-D)^{m+2}$. With $m=2K-3$ this is (44)
+with the recursion (45). The key identity, which the source does not state, is
+$H=F\,\partial_{aa}D+I\,\partial_{bb}D+J\,\partial_{ba}D$ (\lean{H\_eq}). It holds because $ar=b$.
+\item (40) before the gel point. Applying (13) to $M_0=1-a(P_{aa}+P_{ab})/2-b(P_{bb}+P_{ba})/2$ gives
+$M_1=1$ (\lean{eq40}). Hence $M_2=E/(1-D)$, which is (41)(42).
+\item (51), Spouge's special case $P_{aa}=P_{bb}=0$ (\lean{eq51}), and the identity of the gel conditions (53)
+and (23) (\lean{eq53}).
+\end{itemize}
+
+\subsection{Part III: scaling near the gel point}
+Let $\delta=|D-D^0|$. The source's (21) states $A_K=(2K-5)!!\,H^{K-2}E$ for the coefficients of
+$M_K=A_K/\delta^{2K-3}$. This follows from $A_2=E$ and $A_{K+1}=(2K-3)HA_K$, the recursion (45) at $D=D^0$
+(\lean{AK\_closed}). We prove the Gamma-function steps of (51)--(55):
+$\Gamma(k+\tfrac12)=\tfrac{(2k-1)!!}{2^k}\sqrt\pi$ and $\Gamma(-\tfrac12)=-2\sqrt\pi$
+(\lean{Gamma\_nat\_add\_half}, \lean{Gamma\_neg\_half}). The central result is the consistency of the
+asymptotic distribution (44) with the moments (22).
+
+\begin{theorem}[\lean{moment\_asymptotic}]
+Let $K=k+2\ge2$, $H>0$, $\delta>0$, $B=E/\sqrt{2\pi H}$ (source (40)) and $\lambda=\delta^2/(2H)$. Then
+\[\int_0^\infty n^K\,Bn^{-5/2}e^{-\lambda n}\,dn=\frac{(2K-5)!!\,H^{K-2}E}{\delta^{2K-3}} .\]
+\end{theorem}
+The proof uses Mathlib's \lean{integral\_rpow\_mul\_exp\_neg\_mul\_Ioi} and $\Gamma(\tfrac12)=\sqrt\pi$. We
+also prove that $\lambda=(K'-\tfrac32)/n_\xi(K')$ does not depend on $K'$ (\lean{lambda\_indep}), as the source
+asserts after (44). Further, $n_\xi(K)=M_{K+1}/M_K=(2K-3)H\delta^{-2}$, so $\sigma=1/2$ (\lean{n\_xi}).
+Finally, the exponents $\sigma=\tfrac12$, $\tau=\tfrac52$, $\beta=1$, $\gamma_K=2K-3$ satisfy the scaling laws
+(69)(70) (\lean{scaling\_laws}). The source's derivation (31)--(39) of the asymptotic form is heuristic. We
+verify only that its outcome is consistent.
+
+\section{Findings about the sources}
+\begin{enumerate}
+\item \cite{TK1956}, (14): the printed ``$+2$'' must read ``$+b$'' to agree with (6) and (9).
+\item \cite{TK1956}, AA+BB equilibrium. The ratio $[P_{2n}]/[P''_{2n-1}]$ printed in the paper is half the value
+obtained from (27) (SymPy check). This may be a misprint or a difference of convention. The other ratio and
+all closed forms agree.
+\item \cite{T1989}-I, (15) prints $X^{2a-1}X^{2b-1}$. It should be $X^{2a-1}Y^{2b-1}$, by symmetry with (14) and
+by the derivation.
+\item \cite{T1989}-I: the derivation of (23) needs $P_{aa}+P_{ab}\ne P_{bb}+P_{ba}$ (Remark above).
+\end{enumerate}
+
+\section{Scope and limitations}
+Not formalized:
+\begin{itemize}
+\item the distribution (27) $\Rightarrow$ (23) for AA+BB in~\cite{TK1956}. It was checked symbolically for
+$n=1,\dots,4$, but the summation ranges in the scan are hard to read, so we did not commit to a formal
+transcription;
+\item Section~3 of~\cite{TK1956} (AA+BC);
+\item the recursion (13) of~\cite{T1989}-II itself;
+\item in~\cite{T1989}-III, (19) and (25)(26), which require limits of $\partial S/\partial P$ at $D=D^0$ that the
+source does not detail, and the treatment of $M_1$ and $\mu$ in (58)--(64).
+\end{itemize}
+The physical premises are hypotheses of the theorems and are not justified within Lean. Examples are the
+equal reactivity of groups, the absence of ring formation in the sol, and $m_i=i\,m_1$.
+
+\section{Audit}
+\lean{Audit.lean} prints the axioms of 36 main theorems across the project, 26 of them from this paper. Each depends only on
+\lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}. Continuous integration on GitHub rebuilds the
+project, runs the audit and rejects \texttt{sorry}, \texttt{admit}, custom axioms and \texttt{native\_decide}.
+SymPy scripts in \texttt{scripts/} cross-check the transcriptions and record the multipliers used in
+\lean{linear\_combination}. These checks are independent of the Lean proofs.
+
+\section*{Use of AI tools}
+The Lean proofs, the SymPy checks and the first draft of this paper were produced with the assistance of Claude
+(Anthropic). The author directed the work, checked the transcriptions against the scans of the original papers,
+and is responsible for the content. Every formal claim is checked by the Lean kernel.
+
+\section*{Code availability}
+\url{https://github.com/libinchen-research/tang-kiang-lean} (Apache-2.0), files listed in Section~2. DOI to
+be added.
+
+\begin{thebibliography}{9}
+\bibitem{TK1956} Tang Au-chin, Kiang Yuan-sun. Theoretical analysis of the kinetics
+of polycondensation--cleavage reactions. \emph{Acta Chimica Sinica}
+ 22(4) (1956) 271--286.
+\bibitem{T1989} Tang Au-chin, Li Ze-sheng, Sun Jia-zhong, Tang Xin-yi.
+Curing theory of general $A_aB_b$ polycondensation. I. Sol fraction
+and gelation condition; II. Moments of polymers; III. Scaling. \emph{Scientia Sinica B}
+1989, no.~5, 449--452; 453--459; 460--466.
+\bibitem{Bobbin2024} M. P. Bobbin, S. Sharlin, P. Feyzishendi, A. H. Dang, C. M. Wraback, T. R. Josephson.
+Formalizing chemical physics using the Lean theorem prover. \emph{Digital Discovery} 3 (2024) 264.
+doi:10.1039/D3DD00077J.
+\bibitem{Chen2026a} L. Chen. A machine-checked formalization of the Tang--Kiang graph theory of molecular
+orbitals in Lean~4. 2026.
+\bibitem{Chen2026b} L. Chen. A machine-checked derivation of Tang's electrocyclic secular polynomial (1975)
+from graphical rules. 2026.
+\bibitem{repo} L. Chen. \texttt{tang-kiang-lean}.
+\url{https://github.com/libinchen-research/tang-kiang-lean}, 2026.
+\end{thebibliography}
+\end{document}
