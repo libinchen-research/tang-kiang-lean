@@ -1,0 +1,194 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Machine-Checked Verification in Lean~4 of Tang Au-chin's Statistical Theory of Addition Polymerization,
+Gelation Range and Sol--Gel Partition}
+\author{Libin Chen\\
+\small Independent researcher, Toronto, Canada\\
+\small \texttt{libin.chen.research@gmail.com}\\
+\small ORCID: \href{https://orcid.org/0009-0002-2898-7698}{0009-0002-2898-7698}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 1962 Tang Au-chin gave a general solution of the infinite system of kinetic equations for free-radical addition
+polymerization with a single type of active centre, written as an integral over the initiation history. Two review
+articles present it and state that it is easy to check that the formula solves the system. We prove this in
+Lean~4 with Mathlib. For an arbitrary propagation parameter $\alpha$, an arbitrary integrated decay rate $\Phi$
+and any continuous initiation rate, the distribution
+$P_{m+1}(t)=e^{-\Phi(t)}\int_0^t\frac{(\alpha(t)-\alpha(\tau))^m}{m!}e^{\Phi(\tau)}V_i(\tau)\,d\tau$ satisfies
+the kinetic equations for every chain length. We also prove the Poisson case and the stepwise-initiation
+relation. From the same theory as presented in the reviews we formalize the gelation condition of $A_a$--$B_b$
+polycondensation and the gelation range $1/((a-1)(b-1))\le r_A\le(a-1)(b-1)$, the binomial derivation of the
+sol--gel partition relations, and the closed forms for the $A_2$--$B_3$ system. The formalization exposes four
+misprints in the review. All 14 new theorems are free of \texttt{sorry} and use only Lean's standard axioms. The
+sources are secondary, and no new mathematics is claimed.
+\end{abstract}
+
+\section{Sources and approach}
+
+Tang's original papers on addition polymerization were not available to us: Scientia Sinica 1963, 11:605;
+the 1961 polymer symposium volume, p.~163; and chapter~3 of the monograph~\cite{Book}. We therefore work from two
+review articles and cite their equation numbers.
+\begin{itemize}
+\item[\cite{T05}] Tang Xin-yi, \emph{Application of the statistical theory in polymer reactions}, Gaofenzi Tongbao  2005, no.~4, 42--50 (in Chinese).
+It reviews the project ``Statistical theory of polycondensation, polyaddition and crosslinking reactions''
+(Tang Au-chin, Shen Jia-cong, Tang Xin-yi, Chen Xin-fang, Yan De-yue), which received a National Natural
+Science Award (second class) in 1989.
+\item[\cite{YS89}] Yang Mei-lin, Shen Jia-cong, \emph{Microscopic kinetics of addition polymerization}, Gaofenzi Tongbao  1989, no.~2. Its
+equations (4)--(8) restate Tang's 1962 general solution and say that, given (5)--(8), (4) is easily shown to be an
+exact solution.
+\end{itemize}
+The rules of the companion papers~\cite{Chen2026a,Chen2026b,Chen2026c} apply. Every formal statement is tied
+to a numbered equation. Physical assumptions are explicit premises. Misprints are corrected only when the
+correction is forced by the surrounding equations, and each correction is reported. The code is the file
+\lean{Polyaddition.lean} in the repository~\cite{repo}, built with Lean~4.15.0 and Mathlib \texttt{v4.15.0}.
+
+\section{Free-radical addition polymerization}
+
+\subsection{The kinetic system}
+With initiation rate $V_i$, propagation $P_{i-1}+M\to P_i$ (rate constant $k_p$), and unimolecular and bimolecular
+termination ($k_t$, $k_t'$), the active-chain equations (11)--(13) of~\cite{T05} become, with
+$\rho(t)=k_pM+k_t+k_t'\sum_jP_j$,
+\[
+\frac{dP_1}{dt}+\rho P_1=V_i \quad(15),\qquad
+\frac{dP_i}{dt}+\rho P_i=k_pM\,P_{i-1}\quad(i\ge2)\quad(16).
+\]
+The review introduces $\alpha(t)=\int_0^tk_pM\,dt$ (17) and states the solution, obtained by induction, as
+\[
+P_i=e^{-\int_0^t\rho}\int_0^t\frac{[\alpha(t)-\alpha(\tau)]^{i-1}}{(i-1)!}\,e^{\int_0^\tau\rho}\,V_i(\tau)\,d\tau
+\qquad(21).
+\]
+(The review prints $[\alpha(t)-\alpha(t)]$ in (18)--(21). Equation (22) shows that $\alpha(\tau)$ is meant.)
+
+\begin{theorem}[\lean{eq15}, \lean{eq16}]
+Let $\alpha,\Phi:\mathbb{R}\to\mathbb{R}$ be differentiable with $\alpha'=g$ and $\Phi'=\rho$, and let $V$ be
+continuous. Define
+\[P_{m+1}(t)=e^{-\Phi(t)}\int_0^t\frac{(\alpha(t)-\alpha(\tau))^m}{m!}\,e^{\Phi(\tau)}V(\tau)\,d\tau .\]
+Then for every $t$, $P_1'(t)=V(t)-\rho(t)P_1(t)$, and for every $m\ge1$,
+$P_{m+1}'(t)=g(t)P_m(t)-\rho(t)P_{m+1}(t)$.
+\end{theorem}
+
+\begin{remark}
+In the chemistry $\rho$ contains $\sum_jP_j$ and so depends on the solution. The theorem holds for every $\rho$,
+so (21) is a self-consistent representation. Take any solution of the nonlinear system and evaluate $\rho$ along
+it. Then (21), built from that $\rho$, satisfies (15)(16). This is the claim of~\cite{YS89}. We do not
+formalize two further steps: that (21) coincides with the given solution, which is uniqueness for linear
+equations with zero initial data, and that the nonlinear system has a solution at all. The sources take both
+for granted.
+\end{remark}
+
+\paragraph{Proof.} The integrand depends on $t$ through $\alpha(t)$, so differentiation under the integral would
+need a parametric Leibniz rule. We avoid it. Expanding $(\alpha(t)-\alpha(\tau))^m$ binomially gives
+\[F_m(t):=\int_0^t\frac{(\alpha(t)-\alpha(\tau))^m}{m!}h(\tau)\,d\tau=\sum_{k=0}^m\frac{\alpha(t)^k}{k!}H_{m-k}(t),
+\qquad H_j(t)=\int_0^t\frac{(-\alpha(\tau))^j}{j!}h(\tau)\,d\tau,\]
+with $h=e^{\Phi}V$ (\lean{Fsum\_eq}). Each $H_j$ has derivative $(-\alpha(t))^jh(t)/j!$ by the fundamental theorem
+of calculus. In $F_m'$, the terms where $H_j$ is differentiated sum to $(\alpha-\alpha)^mh/m!$. This vanishes for
+$m\ge1$ by the finite exponential identity
+$\sum_k\frac{x^k}{k!}\frac{y^{m-k}}{(m-k)!}=\frac{(x+y)^m}{m!}$ (\lean{sum\_pow\_div\_fact}). The remaining terms
+reindex to $gF_{m-1}$. Hence $F_0'=h$ and $F_m'=gF_{m-1}$, and the product rule with $e^{-\Phi}$ gives (15)(16).
+Writing $\Phi=\alpha+\Psi$ with $1-p=e^{-\Psi}$ turns the kernel into the form (22) of~\cite{T05}
+(\lean{eq22\_factor}).
+
+\subsection{Special cases}
+\begin{itemize}
+\item Instantaneous initiation without termination (30). $P_{m+1}=N_0\alpha^me^{-\alpha}/m!$ satisfies
+$P_1'=-k_pMP_1$ and $P_{m+1}'=k_pM(P_m-P_{m+1})$ (\lean{eq30}). This is the Poisson distribution. The review
+obtains it from (22) with a Dirac initiation, which is not a function. We verify the kinetic equations
+directly.
+\item Stepwise initiation, (32)--(34). $N_0-N=N_0e^{-K\alpha(\tau)}$ with $K=k_i/k_p$ satisfies
+$dN/d\tau=k_iM(N_0-N)$ (\lean{eq34}). The distribution (31) is the case $p\equiv0$ of the main theorem.
+\end{itemize}
+
+\section{Gelation range of $A_a$--$B_b$ polycondensation}
+In the concentric-circle model of~\cite{T05}, $M_A^{(i+2)}=M_A^{(i)}p_A(b-1)p_B(a-1)$ (1). The critical
+condition $M_A^{(i+2)}=M_A^{(i)}$ (2) gives $p_Ap_B(a-1)(b-1)=1$ (3), and with $p_B=r_Ap_A$ this is
+$(a-1)(b-1)r_Ap_A^2=1$ (4) (\lean{eq3}, \lean{eq4}). The maximum attainable extent is $(p_A)_m=1$ for $r_A<1$
+(6) and $(p_A)_m=1/r_A$ for $r_A>1$ (7). We state Tang's gelation range (8)--(10) as an equivalence.
+\begin{theorem}[\lean{gel\_range}]
+Let $K=(a-1)(b-1)>0$ and $r_A>0$. There exists $p$ with $0<p\le\min(1,1/r_A)$ and $Kr_Ap^2=1$ if and only if
+$1/K\le r_A\le K$.
+\end{theorem}
+For adipic acid and glycerol ($a=2$, $b=3$) the critical extent is $(p_A)_c=(2r_A)^{-1/2}$ (\lean{eq5}). The
+review prints the exponent $1/2$.
+
+\section{Sol--gel partition}
+For a randomly chosen $A_a$ unit with $l$ reacted groups, the review's probability argument leads to the sums
+(39) and (42). We prove the binomial identities
+\[\sum_l\binom al p^l(1-p)^{a-l}x^l=(1-p+px)^a,\qquad
+\sum_l(a-l)\binom al p^l(1-p)^{a-l}x^l=a(1-p)(1-p+px)^{a-1}\]
+(\lean{eq39}, \lean{eq42}). From them follow (40), $S_A=(1-p_A+p_Au)^a$, and (43),
+$S_A\frac{1-p_A'}{1-p_A}=(1-p_A+p_Au)^{a-1}$, where $u=S_B\frac{1-p_B'}{1-p_B}$ (\lean{eq40}, \lean{eq43}).
+Together they give $1-p_A+p_Au=(1-p_A)/(1-p_A')$ (\lean{w\_eq}). By symmetry the same holds for $B_b$,
+provided the exponent in (45) is $b-1$. The review prints $b$, and with $b$ equations (44) and (45) would force
+$p_B'=p_B$.
+
+For $A_2$--$B_3$ the review gives $p_A$ (48), $p_B$ (49) and the sol fraction (50) in terms of the measurable sol
+extents $p_A'$ and $p_B'$. We prove that the printed (48)(49) satisfy the partition equations. We also prove that
+$S_A$ and $S_B$ then take exactly the two bracketed forms of (50) (\lean{eq48\_50}). A SymPy computation
+(\texttt{scripts/solgel\_A2B3\_check.py}) finds three roots: the gel-free root $p=p'$, the trivial root $p=1$, and
+the review's root.
+
+\section{Findings}
+\begin{enumerate}
+\item \cite{T05} (5): $(2r_A)^{1/2}$ should be $(2r_A)^{-1/2}$.
+\item \cite{T05} (18)--(21): $[\alpha(t)-\alpha(t)]$ should be $[\alpha(t)-\alpha(\tau)]$.
+\item \cite{T05} (14) and (23) disagree on the summation range ($j>i$ versus $j<i$). The termination term needs
+$j<i$.
+\item \cite{T05} (45): the exponent $b$ should be $b-1$.
+\end{enumerate}
+None of these affects the results. All are misprints in the review.
+
+\section{Scope}
+Not formalized:
+\begin{itemize}
+\item the summed equations (24)--(28) and the terminated-polymer distribution (29) of~\cite{T05}. They need
+interchanging derivatives with infinite sums under conditions the review does not state;
+\item the incomplete-Gamma form (35);
+\item the graphical method of~\cite{YS89} itself, which is a notation for writing down distributions, not a theorem;
+\item the tables of~\cite{YS89} and its implicit-function method. These pages of our scan are not legible.
+\end{itemize}
+The results should be checked against Tang's original papers when they become available.
+
+\section*{Audit}
+The project audit (\lean{Audit.lean}) now covers 50 theorems. Each depends only on \lean{propext},
+\lean{Classical.choice} and \lean{Quot.sound}. GitHub continuous integration rebuilds everything and rejects
+\texttt{sorry}, \texttt{admit}, custom axioms and \texttt{native\_decide}.
+
+\section*{Use of AI tools}
+The Lean proofs, the SymPy checks and the first draft were produced with the assistance of Claude (Anthropic).
+The author directed the work, checked the transcriptions against the scans, and is responsible for the content.
+Every formal claim is checked by the Lean kernel.
+
+\section*{Code availability}
+\url{https://github.com/libinchen-research/tang-kiang-lean} (Apache-2.0), file \texttt{Polyaddition.lean}.
+DOI to be added.
+
+\begin{thebibliography}{9}
+\bibitem{T05} Tang Xin-yi. Application of the statistical theory in polymer reactions. \emph{Gaofenzi Tongbao}  2005, no.~4, 42--50 (in Chinese).
+doi:10.14028/j.cnki.1003-3726.2005.04.006.
+\bibitem{YS89} Yang Mei-lin, Shen Jia-cong. Microscopic kinetics of addition polymerization. \emph{Gaofenzi Tongbao}  1989, no.~2 (in Chinese).
+doi:10.14028/j.cnki.1003-3726.1989.02.003.
+\bibitem{Book} Tang Au-chin et al. \emph{Statistical Theory of Polymer Reactions}. Science Press, Beijing, 1985.
+\bibitem{Chen2026a} L. Chen. A machine-checked formalization of the Tang--Kiang graph theory of molecular
+orbitals in Lean~4. 2026.
+\bibitem{Chen2026b} L. Chen. A machine-checked derivation of Tang's electrocyclic secular polynomial (1975)
+from graphical rules. 2026.
+\bibitem{Chen2026c} L. Chen. Machine-checked verification of Tang Au-chin's statistical theory of polymer
+reactions in Lean~4: polycondensation--cleavage kinetics (1956) and the curing theory of $A_aB_b$
+polycondensation (1989). 2026.
+\bibitem{repo} L. Chen. \texttt{tang-kiang-lean}. \url{https://github.com/libinchen-research/tang-kiang-lean}, 2026.
+\end{thebibliography}
+\end{document}
