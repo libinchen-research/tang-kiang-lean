@@ -39,3 +39,18 @@ import TangKiang
 #print axioms Curing1989III.Gamma_neg_half
 #print axioms Curing1989III.n_xi
 #print axioms Curing1989III.moment_asymptotic
+-- 加聚、凝胶化范围、溶胶–凝胶分配（据汤心颐 2005、杨梅林–沈家骢 1989 综述）
+#print axioms Polyaddition.eq3
+#print axioms Polyaddition.eq5
+#print axioms Polyaddition.gel_range
+#print axioms Polyaddition.Fsum_eq
+#print axioms Polyaddition.eq15
+#print axioms Polyaddition.eq16
+#print axioms Polyaddition.eq30
+#print axioms Polyaddition.eq34
+#print axioms Polyaddition.eq39
+#print axioms Polyaddition.eq42
+#print axioms Polyaddition.eq40
+#print axioms Polyaddition.eq43
+#print axioms Polyaddition.w_eq
+#print axioms Polyaddition.eq48_50

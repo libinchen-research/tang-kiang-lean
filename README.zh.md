@@ -45,7 +45,10 @@
 | 1989-II (13)⇒(44)(45)，(46) 式中 H 的来历，(40)–(42)、(51)、(53) 式 | `recursion_closure`、`H_eq`、`eq40`、`eq41`、`eq51`、`eq53` | `Curing1989.lean` |
 | 1989-III (21)(42) 式、Γ 函数步骤、渐近分布与矩公式一致、标度律 (69)(70) | `AK_closed`、`Gamma_nat_add_half`、`moment_asymptotic`、`n_xi`、`scaling_laws` | `Curing1989Scaling.lean` |
 
-形式化中发现的问题见英文 README。
+| 加聚：活性链分布 (21)(22) 满足 (15)(16)；泊松分布 (30)；逐步引发 (34) | `eq15`、`eq16`、`eq30`、`eq34` | `Polyaddition.lean` |
+| 凝胶化条件与凝胶化范围 (1)–(10)；溶胶–凝胶分配 (39)–(50) | `gel_range`、`eq39`、`eq42`、`eq43`、`eq48_50` | `Polyaddition.lean` |
+
+加聚部分依据汤心颐 2005 与杨梅林–沈家骢 1989 两篇综述（二手文献）。形式化中发现的问题见英文 README。
 
 ## 复现
 

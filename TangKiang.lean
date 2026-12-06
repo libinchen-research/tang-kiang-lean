@@ -7,3 +7,4 @@ import TangKiang.Electrocyclic
 import TangKiang.Polycondensation
 import TangKiang.Curing1989
 import TangKiang.Curing1989Scaling
+import TangKiang.Polyaddition

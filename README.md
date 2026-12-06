@@ -7,7 +7,8 @@
 Machine-checked formalization, in **Lean 4 / Mathlib**, of results of **Tang Au-chin (唐敖庆)** and co-workers:
 the Tang–Kiang graph theory of molecular orbitals, Tang's 1975 theory of electrocyclic reactions,
 the Tang–Kiang kinetics of polycondensation–cleavage (1956), and the curing theory of general A_aB_b
-polycondensation (1989).
+polycondensation (1989), and Tang's statistical theory of addition polymerization, gelation range and sol–gel
+partition as presented in two review articles.
 
 - Every theorem is **sorry-free**. It depends only on Lean's standard axioms `propext`, `Classical.choice` and `Quot.sound`.
 - Statements are transcribed from the **original Chinese papers**, with page references.
@@ -58,6 +59,12 @@ Not formalized: Theorem 3, cases 2–3. There the source leaves the treatment of
 | 1989-III Γ-function steps of (51)–(55) | `Gamma_nat_add_half`, `Gamma_neg_half` | `Curing1989Scaling.lean` |
 | 1989-III: asymptotic distribution (44) with B from (40) reproduces the moments (22) | `moment_asymptotic`, `lambda_indep` | `Curing1989Scaling.lean` |
 | 1989-III eq. (42) (σ = 1/2) and scaling laws (69)(70) | `n_xi`, `scaling_laws` | `Curing1989Scaling.lean` |
+| Addition polymerization: active-chain distribution (21)(22) solves (15)(16) (review [T05]; Tang 1962 via [YS89]) | `eq15`, `eq16`, `Fsum_eq` | `Polyaddition.lean` |
+| Instantaneous initiation, Poisson distribution (30); stepwise initiation (34) | `eq30`, `eq34` | `Polyaddition.lean` |
+| Gelation condition (1)–(5) and gelation range (6)–(10) | `eq3`, `eq4`, `eq5`, `gel_range` | `Polyaddition.lean` |
+| Sol–gel partition (39)–(43); A₂–B₃ case (48)–(50) | `eq39`, `eq42`, `eq40`, `eq43`, `w_eq`, `eq48_50` | `Polyaddition.lean` |
+
+[T05] 汤心颐, 统计理论在高分子反应中的应用, 高分子通报 2005(4): 42–50. [YS89] 杨梅林、沈家骢, 加聚反应微观动力学, 高分子通报 1989(2). These are secondary sources; Tang's original papers on addition polymerization were not available.
 
 Notes found during formalization:
 
@@ -66,6 +73,7 @@ Notes found during formalization:
 - 1989-I: passing from (20)(22) to (23) needs P_aa + P_ab ≠ P_bb + P_ba. When the two sums are equal, (22) gives Y′ = 1 and (20) becomes an identity, so the argument does not determine the gel condition.
 - 1989-I eq. (15) prints X^{2a−1}X^{2b−1}; it should be X^{2a−1}Y^{2b−1}.
 - 1989-II: recursion (13) itself rests on distribution-function sums with unspecified combinatorial factors and is taken as a hypothesis. Only the steps after (13) are formalized.
+- [T05] (5) prints (2r_A)^{1/2}; it should be (2r_A)^{−1/2}. (18)–(21) print α(t)−α(t) for α(t)−α(τ). (14) and (23) disagree on the summation range (j>i vs j<i). (45) prints the exponent b; it should be b−1.
 - Not formalized: 1956 Section 2 distribution (27) ⇒ (23) (SymPy-checked for n = 1..4 only), 1956 Section 3; 1989-III eqs. (19), (25)(26), (58)–(64).
 
 ## Reproduce
