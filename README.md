@@ -1,5 +1,7 @@
 # tang-kiang-lean
 
+[![Lean build](https://github.com/libinchen-research/tang-kiang-lean/actions/workflows/build.yml/badge.svg)](https://github.com/libinchen-research/tang-kiang-lean/actions/workflows/build.yml)
+
 [中文说明](README.zh.md)
 
 Machine-checked formalization, in **Lean 4 / Mathlib**, of the graph theory of molecular orbitals of

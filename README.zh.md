@@ -1,5 +1,7 @@
 # tang-kiang-lean
 
+[![Lean build](https://github.com/libinchen-research/tang-kiang-lean/actions/workflows/build.yml/badge.svg)](https://github.com/libinchen-research/tang-kiang-lean/actions/workflows/build.yml)
+
 [English](README.md)
 
 本仓库用 **Lean 4 / Mathlib** 对**唐敖庆、江元生**的分子轨道图形理论做了机器验证，并把它应用到唐敖庆 1975 年的电环化反应理论上。
