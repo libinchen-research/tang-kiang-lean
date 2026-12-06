@@ -11,3 +11,31 @@ import TangKiang
 #check @TangKiang.charpoly_mirror
 #print axioms TangKiang.charpoly_cycMat
 #print axioms TangKiang.tang1975_eq5
+-- 1956 缩聚–裂解动力学
+#print axioms TangKiang1956.flory_solves
+#print axioms TangKiang1956.flory_total
+#print axioms TangKiang1956.flory_extent
+#print axioms TangKiang1956.equilibrium_ratios
+#print axioms TangKiang1956.sol8
+#print axioms TangKiang1956.sol10
+#print axioms TangKiang1956.sol18
+#print axioms TangKiang1956.sol22
+#print axioms TangKiang1956.sol30
+#print axioms TangKiang1956.sol35
+#print axioms TangKiang1956.eq32
+-- 1989 固化理论 I–III
+#print axioms Curing1989.eq9_10_11
+#print axioms Curing1989.eq14_16
+#print axioms Curing1989.eq17_18_imp_21
+#print axioms Curing1989.eq20
+#print axioms Curing1989.eq22
+#print axioms Curing1989.eq23
+#print axioms Curing1989.eq25
+#print axioms Curing1989.recursion_closure
+#print axioms Curing1989.eq40
+#print axioms Curing1989.eq51
+#print axioms Curing1989III.AK_closed
+#print axioms Curing1989III.Gamma_nat_add_half
+#print axioms Curing1989III.Gamma_neg_half
+#print axioms Curing1989III.n_xi
+#print axioms Curing1989III.moment_asymptotic

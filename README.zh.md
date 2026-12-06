@@ -31,6 +31,22 @@
 
 未形式化的部分：定理 3 第 2、3 款。原文没有说明这两种情况下键权怎么处理，详见论文。
 
+
+### 高分子反应统计理论
+
+| 原文结果 | Lean 定理 | 文件 |
+|---|---|---|
+| 1956 (6) 式是方程组 (1) 的解（水浓度任意） | `flory_solves` | `Polycondensation.lean` |
+| 1956 (3)(4) 式 | `flory_total`、`flory_extent` | `Polycondensation.lean` |
+| 1956 (11)–(13) 式：平均分子量及平衡比值 | `Mn_eq`、`Mw_eq`、`Mz_eq`、`equilibrium_ratios` | `Polycondensation.lean` |
+| 1956 (8)(10)(18)(22) 式：AB 型封闭解 | `sol8`、`sol10`、`sol18`、`sol22` | `Polycondensation.lean` |
+| 1956 (30)(32)(35) 式：AA+BB 型封闭解 | `sol30`、`eq32`、`sol35` | `Polycondensation.lean` |
+| 1989-I (9)–(11)、(14)–(16)、(21)、(20)、(22)、(23)–(25) 式 | `eq9_10_11`、`eq14_16`、`eq21`、`eq20`、`eq22`、`eq23`、`eq24`、`eq25` | `Curing1989.lean` |
+| 1989-II (13)⇒(44)(45)，(46) 式中 H 的来历，(40)–(42)、(51)、(53) 式 | `recursion_closure`、`H_eq`、`eq40`、`eq41`、`eq51`、`eq53` | `Curing1989.lean` |
+| 1989-III (21)(42) 式、Γ 函数步骤、渐近分布与矩公式一致、标度律 (69)(70) | `AK_closed`、`Gamma_nat_add_half`、`moment_asymptotic`、`n_xi`、`scaling_laws` | `Curing1989Scaling.lean` |
+
+形式化中发现的问题见英文 README。
+
 ## 复现
 
 需要先安装 [elan](https://github.com/leanprover/elan)。

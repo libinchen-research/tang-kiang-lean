@@ -4,3 +4,6 @@ import TangKiang.PolyeneLevels
 import TangKiang.Theorem2
 import TangKiang.Theorem3
 import TangKiang.Electrocyclic
+import TangKiang.Polycondensation
+import TangKiang.Curing1989
+import TangKiang.Curing1989Scaling
