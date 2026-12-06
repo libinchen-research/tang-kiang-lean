@@ -1,0 +1,10 @@
+{
+  "title": "tang-kiang-lean: Machine-checked formalization of the Tang–Kiang graph theory of molecular orbitals in Lean 4",
+  "upload_type": "software",
+  "creators": [
+    {"name": "Chen, Libin", "affiliation": "Independent researcher, Toronto, Canada"}
+  ],
+  "description": "Lean 4 / Mathlib formalization of Tang Au-chin and Kiang Yuan-sun, 'Graph theory of molecular orbitals', Scientia Sinica (Chinese ed.) 1976(1):49–64 (Theorems 1, 2, Theorem 3 case 1, polyene equations (4), (6), (7), (8)), and of equation (5) of Tang Au-chin, Scientia Sinica (Chinese ed.) 1975(2). Sorry-free; depends only on propext, Classical.choice, Quot.sound.",
+  "license": "Apache-2.0",
+  "keywords": ["Lean 4", "Mathlib", "formal verification", "Hückel theory", "graph theory of molecular orbitals", "characteristic polynomial"]
+}

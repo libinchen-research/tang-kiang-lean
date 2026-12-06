@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "tang-kiang-lean: Machine-checked formalization of the Tang–Kiang graph theory of molecular orbitals in Lean 4"
+authors:
+  - family-names: Chen
+    given-names: Libin
+    affiliation: "Independent researcher, Toronto, Canada"
+    email: libin.chen.research@gmail.com
+license: Apache-2.0
+version: 1.0.0
+date-released: 2026-12-06
+keywords:
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - Hückel theory
+  - graph theory of molecular orbitals
+  - characteristic polynomial
+  - Tang Au-chin

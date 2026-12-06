@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{fontspec}
+\setmonofont{DejaVu Sans Mono}[Scale=0.82]
+\newfontfamily\zhfont{Noto Serif CJK SC}
+\newcommand{\zh}[1]{{\zhfont #1}}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{A Machine-Checked Derivation of Tang's Electrocyclic\\ Secular Polynomial (1975) from Graphical Rules}
+\author{Libin Chen\\
+\small Independent researcher, Toronto, Canada\\
+\small \texttt{libin.chen.research@gmail.com}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In a 1975 paper on the conservation of orbital symmetry, Tang Au-chin modeled electrocyclic ring closure of an $n$-carbon conjugated chain by H\"uckel interactions that depend on the rotation angle $\varphi$ of the terminal carbons. He derived, by iterating the secular equations, a closed-form equation for the orbital energies (his equation~(5)). We show in Lean~4 that the left-hand side of that equation is exactly the characteristic polynomial of the corresponding H\"uckel matrix, for all $n\ge4$ and both the conrotatory and the disrotatory mode. The proof does not follow Tang's iteration. It uses the graphical rules of Tang and Kiang (1976), namely the bridge rule and the ring-bond rule, which were formalized in a companion paper. The formal statement holds for arbitrary parameters in any commutative ring. The proof contains no \texttt{sorry} and uses only Lean's standard axioms.
+\end{abstract}
+
+\section{The source equation}
+
+The source is \zh{唐敖庆，《分子轨道对称守恒原理的新发展》，中国科学，1975年第2期}, pp.~213ff.~\cite{Tang1975}; the model and equation~(5) appear on pp.~217--218. For an $n$-carbon chain whose two terminal carbons rotate by an angle $\varphi$, the source sets up the following interactions, in units of $\beta$:
+\begin{itemize}
+\item the bonds $1$--$2$ and $(n-1)$--$n$ have weight $\cos\varphi$;
+\item the remaining bonds of the chain have weight $1$;
+\item the terminal carbons $1$ and $n$ interact with weight $\pm\zeta(1-\cos\varphi)$, where $\gamma=\zeta\beta$ is the energy of the C--C single bond. The upper sign is disrotatory and the lower sign conrotatory.
+\end{itemize}
+With $g_n$ the polyene polynomial ($g_0=1$, $g_1=x$, $g_{n}=xg_{n-1}-g_{n-2}$), the source's equation~(5) reads
+\begin{equation}\label{eq:5}
+x^2g_{n-2}-\zeta^2(1-\cos\varphi)^2g_{n-2}-2\cos^2\!\varphi\;x\,g_{n-3}+\cos^4\!\varphi\;g_{n-4}\mp2\zeta\cos^2\!\varphi\,(1-\cos\varphi)=0 .
+\end{equation}
+The source obtains~\eqref{eq:5} from the boundary conditions of the secular equations after an iteration of the coefficient recursion (its equations (1a)--(3)). It then draws the parity and energy-sum consequences (6)--(7) and treats butadiene ($n=4$) and other examples.
+
+\section{Formal statement}
+
+Let $\texttt{cycMat}\,n\,c\,t$ be the $n\times n$ matrix with weight $c$ on the bonds $(0,1)$ and $(n-2,n-1)$, weight $1$ on the other chain bonds, weight $t$ on the pair $(0,n-1)$, and zeros elsewhere (diagonal included). Let $g_k$ be as above, defined in \texttt{Polyene.lean}~\cite{Chen2026a}.
+
+\begin{theorem}[\texttt{charpoly\_cycMat}]
+For every commutative ring $R$, every $m\in\mathbb{N}$ and all $c,t\in R$,
+\[ P(\texttt{cycMat}\,(m+4)\,c\,t)=X^2g_{m+2}-t^2g_{m+2}-2c^2Xg_{m+1}+c^4g_m-2tc^2. \]
+\end{theorem}
+
+\begin{theorem}[\texttt{tang1975\_eq5}]
+Let $t=s\,\zeta(1-c)$ with $s=\pm1$. Then
+\[ P(\texttt{cycMat}\,(m+4)\,c\,t)=X^2g_{m+2}-\zeta^2(1-c)^2g_{m+2}-2c^2Xg_{m+1}+c^4g_m-2s\zeta c^2(1-c). \]
+\end{theorem}
+With $n=m+4$, $c=\cos\varphi$, and $s=+1$ for disrotation and $s=-1$ for conrotation, this is precisely the left-hand side of~\eqref{eq:5}. So the orbital energies of the source are exactly the eigenvalues of the matrix, with multiplicity.
+
+\section{Proof}
+
+The proof consists of four steps, each a direct application of the graphical rules.
+
+\begin{enumerate}
+\item \emph{Pendant-atom lemma} (\texttt{charpoly\_pendant}). This is a special case of the bridge rule (Theorem~1 of Tang--Kiang). If the last atom of a symmetric matrix on $\mathrm{Fin}(k+2)$ has zero diagonal entry and is bonded only to the preceding atom, then
+\[P(A)=X\,P(A_{\le k})-A_{k+1,k}^2\,P(A_{<k}).\]
+\item \emph{Weighted chains.} Write $\texttt{chainW}\,n\,c\,d$ for the chain with first bond $c$ and last bond $d$.
+ \begin{itemize}
+ \item Iterating step~1 gives $P(\texttt{chainW}\,(k+2)\,c\,1)=Xg_{k+1}-c^2g_k$.
+ \item One more application gives $P(\texttt{chainW}\,(m+4)\,c\,c)=X^2g_{m+2}-2c^2Xg_{m+1}+c^4g_m$.
+ \end{itemize}
+\item \emph{Ring-bond rule} (Theorem~2 of Tang--Kiang) applied to the bond $(0,n-1)$ of weight $t$:
+ \begin{itemize}
+ \item cutting the bond leaves the doubly weighted chain;
+ \item removing its end atoms leaves the inner chain of $m+2$ atoms, with polynomial $g_{m+2}$;
+ \item there is exactly one ring through the bond, the whole molecule.
+ \end{itemize}
+\item \emph{The single ring.} Its path sum is evaluated by induction along the chain (\texttt{pathSum\_chainW\_cc}) and equals $c\cdot1\cdots1\cdot c=c^2$, times the polynomial of the empty remainder, which is $1$. The ring therefore contributes $-2tc^2$.
+\end{enumerate}
+Adding the contributions and simplifying with \texttt{ring} gives the theorem. The file \texttt{Electrocyclic.lean} has 354 lines. \verb|#print axioms| reports only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+
+\begin{remark}
+A SymPy computation of $\det(xI-A)$ for $n=4,\dots,9$ and both signs agrees with~\eqref{eq:5}. This check is independent of the Lean proof.
+\end{remark}
+
+\section{Scope}
+Lean verifies the algebraic identity only. The physical modeling is not part of the verified statement, namely:
+\begin{itemize}
+\item the dependence of the interactions on $\varphi$;
+\item the value $\gamma/\beta=1.34$ used in the source;
+\item the energy-level correlation arguments and the selection rules derived from them.
+\end{itemize}
+The parity statements of the source (for even $n$ the polynomial contains only even powers; for odd $n$ the disrotatory and conrotatory polynomials are related by $x\mapsto-x$) follow from the theorem together with the parity of the $g_k$. We have not formalized them.
+
+\section{Related work}
+Bobbin et al.~\cite{Bobbin2024} formalized the Langmuir and BET adsorption theories in Lean; their subject is not molecular-orbital theory. The ring-bond rule used here is mathematically the Heilbronner--Schwenk edge recurrence; see the companion paper~\cite{Chen2026a} for a discussion and for the search scope. In that search (December 2026: Lean/Mathlib, Lean Zulip, Zenodo, arXiv, and web search for Isabelle/AFP and Coq) we found no previous formal treatment of Tang's 1975 electrocyclic polynomial or of any H\"uckel model of pericyclic reactions.
+
+\section*{Use of AI tools}
+The Lean proofs and a first draft of this note were produced with the assistance of Claude (Anthropic), an AI system. The author directed the work, checked the transcription against the original scan, and is responsible for the content. All formal claims are checked by the Lean kernel.
+
+\section*{Code availability}
+\texttt{[Zenodo DOI to be added]}; same repository as~\cite{Chen2026a}.
+
+\begin{thebibliography}{9}
+\bibitem{Tang1975} Tang Au-chin (\zh{唐敖庆}). New developments of the principle of conservation of molecular orbital symmetry (\zh{分子轨道对称守恒原理的新发展}). \emph{Scientia Sinica} (Chinese ed., \zh{中国科学}), 1975, no.~2, 213ff.
+\bibitem{TangKiang1976} Tang Au-chin, Kiang Yuan-sun. Graph theory of molecular orbitals (\zh{分子轨道的图形理论}). \emph{Scientia Sinica} (Chinese ed.), 1976, no.~1, 49--64.
+\bibitem{Bobbin2024} M. P. Bobbin, S. Sharlin, P. Feyzishendi, A. H. Dang, C. M. Wraback, T. R. Josephson. Formalizing chemical physics using the Lean theorem prover. \emph{Digital Discovery} 3 (2024) 264. doi:10.1039/D3DD00077J.
+\bibitem{Chen2026a} L. Chen. A machine-checked formalization of the Tang--Kiang graph theory of molecular orbitals in Lean~4. 2026.
+\end{thebibliography}
+\end{document}
